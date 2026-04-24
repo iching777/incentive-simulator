@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>インセンティブ プラン シミュレーター</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+:root{
+  --bg:#f2f4f7;--wh:#fff;--bd:#e0e3ea;--bd2:#bcc1cc;
+  --tx:#1c2030;--t2:#4a5168;--t3:#8b92a5;
+  --blue:#1a6ef5;--blue-bg:#eef3ff;--blue-b:#b8d0fc;
+  --teal:#0891b2;--teal-bg:#e0f6fa;--teal-b:#7dd3e8;
+  --green:#0a9968;--green-bg:#e8f8f2;--green-b:#8ed8bd;
+  --amber:#b87200;--amber-bg:#fdf4e3;--amber-b:#f0c87a;
+  --red:#cc2e2e;--red-bg:#fef0f0;
+  --gold:#8a6200;--gold-bg:#fdf6e4;
+  --cur:#6b7585;--cur-bg:#f0f2f5;
+  --sh:0 1px 3px rgba(0,0,0,.08),0 0 0 1px rgba(0,0,0,.04);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--tx);font-family:'Noto Sans JP',sans-serif;font-size:13px;line-height:1.65;padding:26px 22px 60px;}
+.hdr{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;border-bottom:2px solid var(--bd);padding-bottom:14px;margin-bottom:20px;}
+.hdr h1{font-size:17px;font-weight:700;}
+.badge{font-family:'DM Mono',monospace;font-size:11px;background:var(--wh);border:1px solid var(--bd2);padding:3px 9px;border-radius:4px;color:var(--t2);}
+.tabs{display:flex;gap:4px;margin-bottom:18px;}
+.tab{padding:7px 16px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--bd);color:var(--t2);background:var(--wh);transition:all .15s;}
+.tab:hover{border-color:var(--bd2);color:var(--tx);}
+.tab.active{background:var(--tx);color:#fff;border-color:var(--tx);}
+.layout{display:grid;grid-template-columns:390px 1fr;gap:20px;align-items:start;}
+.card{background:var(--wh);border:1px solid var(--bd);border-radius:10px;overflow:hidden;box-shadow:var(--sh);margin-bottom:14px;}
+.card:last-child{margin-bottom:0;}
+.ch{display:flex;align-items:center;gap:9px;padding:11px 15px;border-bottom:1px solid var(--bd);font-size:13px;font-weight:700;background:var(--bg);}
+.cb{padding:15px;display:flex;flex-direction:column;gap:12px;}
+.tag{font-size:10px;font-family:'DM Mono',monospace;padding:2px 8px;border-radius:3px;background:var(--bd);color:var(--t2);margin-left:auto;}
+.crow{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;background:var(--cur-bg);border-radius:7px;border:1px solid var(--bd);}
+.clabel{font-size:12px;color:var(--t2);font-weight:500;}
+.cval{font-family:'DM Mono',monospace;font-size:13px;font-weight:500;color:var(--tx);}
+.step{border:1px solid var(--bd);border-radius:8px;overflow:hidden;}
+.sh2{display:flex;align-items:center;justify-content:space-between;padding:9px 13px;background:var(--bg);font-size:12px;font-weight:700;}
+.sn{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-family:'DM Mono',monospace;font-weight:500;flex-shrink:0;}
+.sb{padding:13px;display:flex;flex-direction:column;gap:10px;background:var(--wh);}
+.field{display:flex;flex-direction:column;gap:5px;}
+.field2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.ftop{display:flex;justify-content:space-between;align-items:center;}
+.fl{font-size:12px;color:var(--t2);font-weight:500;}
+.fv{font-family:'DM Mono',monospace;font-size:14px;font-weight:700;}
+input[type=range]{-webkit-appearance:none;width:100%;height:5px;border-radius:3px;outline:none;cursor:pointer;background:var(--bd);}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;border:2px solid var(--wh);box-shadow:0 0 0 1.5px currentColor,0 1px 3px rgba(0,0,0,.15);cursor:pointer;transition:transform .12s;}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2);}
+.re{display:flex;justify-content:space-between;font-size:10px;color:var(--t3);font-family:'DM Mono',monospace;}
+.spill{font-size:11px;padding:6px 10px;border-radius:6px;border:1px solid var(--bd);color:var(--t2);line-height:1.65;background:var(--bg);}
+.spill .hl{color:var(--tx);font-weight:700;}
+.spill .up{color:var(--green);font-weight:700;}
+.note{font-size:11px;color:var(--t2);line-height:1.65;padding:7px 10px;border-left:3px solid var(--bd2);background:var(--bg);border-radius:0 5px 5px 0;}
+.note strong{color:var(--tx);}
+.uplift-block{border:1.5px solid var(--blue-b);border-radius:8px;padding:13px;background:var(--blue-bg);}
+.krow4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;}
+.kpi{background:var(--wh);border:1px solid var(--bd);border-radius:8px;padding:12px 14px 11px;box-shadow:var(--sh);}
+.kl{font-size:10px;color:var(--t3);font-weight:500;text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px;}
+.kv{font-size:19px;font-weight:700;font-family:'DM Mono',monospace;line-height:1.1;}
+.kd{font-size:11px;margin-top:3px;font-family:'DM Mono',monospace;color:var(--t3);}
+.cc{background:var(--wh);border:1px solid var(--bd);border-radius:10px;padding:15px;margin-bottom:14px;box-shadow:var(--sh);}
+.cc:last-child{margin-bottom:0;}
+.ct{font-size:11px;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px;font-weight:700;}
+.c2col{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+.wf{display:flex;flex-direction:column;gap:6px;}
+.wfr{display:flex;align-items:center;gap:10px;}
+.wfl{font-size:12px;color:var(--t2);width:120px;flex-shrink:0;font-weight:500;}
+.wfbw{flex:1;height:26px;background:var(--cur-bg);border-radius:4px;overflow:hidden;}
+.wfb{height:100%;border-radius:4px;transition:width .3s;display:flex;align-items:center;padding-left:8px;}
+.wfa{font-size:11px;font-family:'DM Mono',monospace;font-weight:500;color:var(--wh);white-space:nowrap;}
+.dt{width:100%;border-collapse:collapse;}
+.dt thead th{font-size:11px;color:var(--t3);font-weight:700;text-transform:uppercase;letter-spacing:.04em;text-align:right;padding:0 8px 10px;border-bottom:2px solid var(--bd);}
+.dt thead th:first-child{text-align:left;}
+.dt tbody tr{border-bottom:1px solid var(--bd);}
+.dt tbody tr:last-child{border:none;}
+.dt tbody td{padding:8px 8px;font-size:12px;text-align:right;font-family:'DM Mono',monospace;}
+.dt tbody td:first-child{text-align:left;font-family:'Noto Sans JP',sans-serif;font-weight:500;}
+.dt tfoot tr{border-top:2px solid var(--bd);}
+.dt tfoot td{padding:9px 8px;font-size:13px;font-weight:700;text-align:right;font-family:'DM Mono',monospace;}
+.dt tfoot td:first-child{text-align:left;font-family:'Noto Sans JP',sans-serif;}
+.footnote{font-size:11px;color:var(--t3);line-height:1.7;border-top:1px solid var(--bd);padding-top:10px;margin-top:10px;}
+.footnote strong{color:var(--t2);}
+.roi-section{display:flex;flex-direction:column;gap:14px;}
+.roi-step{border:1px solid var(--bd);border-radius:10px;overflow:hidden;}
+.roi-head{display:flex;align-items:center;gap:10px;padding:11px 15px;background:var(--bg);font-size:13px;font-weight:700;border-bottom:1px solid var(--bd);}
+.roi-body{padding:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.roi-card{border-radius:8px;padding:12px 14px;border:1px solid var(--bd);}
+.roi-label{font-size:10px;color:var(--t3);font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px;}
+.roi-val{font-size:20px;font-weight:700;font-family:'DM Mono',monospace;line-height:1.2;}
+.roi-sub{font-size:11px;color:var(--t2);margin-top:4px;line-height:1.55;}
+.good{border-left:3px solid var(--green);padding:9px 13px;background:var(--green-bg);border-radius:0 7px 7px 0;margin-top:10px;}
+.good-t{font-size:11px;font-weight:700;color:var(--green);margin:0 0 3px;}
+.good-b{font-size:12px;color:var(--tx);margin:0;line-height:1.6;}
+.warn{border-left:3px solid var(--amber);padding:9px 13px;background:var(--amber-bg);border-radius:0 7px 7px 0;margin-top:10px;}
+.warn-t{font-size:11px;font-weight:700;color:var(--amber);margin:0 0 3px;}
+.warn-b{font-size:12px;color:var(--tx);margin:0;line-height:1.6;}
+.cav-panel{background:var(--wh);border:1px solid var(--bd);border-left:4px solid var(--amber);border-radius:0 10px 10px 0;padding:18px 20px;}
+.cav-title{font-size:13px;font-weight:700;color:var(--amber);margin-bottom:14px;}
+.cav-list{display:flex;flex-direction:column;gap:10px;}
+.cav-item{font-size:12px;color:var(--t2);line-height:1.7;display:flex;gap:8px;}
+.cav-item strong{color:var(--tx);}
+.cav-num{font-family:'DM Mono',monospace;font-weight:700;color:var(--amber);flex-shrink:0;margin-top:1px;}
+.sep{height:1px;background:var(--bd);margin:2px 0;}
+.tbadge{font-size:10px;padding:2px 7px;border-radius:3px;font-family:'DM Mono',monospace;font-weight:500;margin-left:6px;}
+.tp{display:none;}.tp.active{display:block;}
+</style>
+</head>
+<body>
+<div class="hdr">
+  <h1>インセンティブ プラン シミュレーター</h1>
+  <span class="badge">698社 実績 · 2025-07〜2026-04</span>
+  <span class="badge">現行 ¥41.9M</span>
+  <span class="badge">クジラ定義：月次GMV ¥180万以上</span>
+</div>
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('sim')">シミュレーション</div>
+  <div class="tab" onclick="switchTab('roi')">ROI・Pay判断</div>
+  <div class="tab" onclick="switchTab('cav')">前提・注意事項</div>
+</div>
+
+<!-- ===== SIM ===== -->
+<div class="tp active" id="tp_sim">
+<div class="layout">
+<div>
+
+  <div class="card">
+    <div class="ch"><span style="color:var(--cur)">●</span>現行プラン（ベースライン）<span class="tag">スライダーで調整</span></div>
+    <div class="cb">
+      <div class="field2">
+        <div class="field">
+          <div class="ftop"><span class="fl">登録時 付与額</span><span class="fv" id="v_cur" style="color:var(--cur)">—</span></div>
+          <input type="range" id="cur_amt" min="0" max="100000" step="5000" value="60000" style="accent-color:var(--cur)">
+          <div class="re"><span>¥0</span><span>¥10万</span></div>
+        </div>
+        <div class="field">
+          <div class="ftop"><span class="fl">対象社数</span><span class="fv" id="v_cur_n" style="color:var(--cur)">—</span></div>
+          <input type="range" id="cur_n" min="0" max="800" step="10" value="698" style="accent-color:var(--cur)">
+          <div class="re"><span>0社</span><span style="font-size:9px;color:var(--t3)">実績: 698社</span><span>800社</span></div>
+        </div>
+      </div>
+      <div class="crow" style="background:var(--cur-bg)">
+        <span class="clabel">現行コスト合計</span>
+        <span class="cval" id="cur_total">—</span>
+      </div>
+      <div class="note">閾値なし・条件なし。行動変容への寄与はゼロと仮定。</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ch"><span style="color:var(--gold)">●</span>新プラン — 固定部分<span class="tag">スライダーで調整</span></div>
+    <div class="cb">
+      <div class="field2">
+        <div class="field">
+          <div class="ftop"><span class="fl">① 開設時 付与額</span><span class="fv" id="v_f1" style="color:var(--gold)">—</span></div>
+          <input type="range" id="f1_amt" min="0" max="60000" step="5000" value="30000" style="accent-color:var(--amber)">
+          <div class="re"><span>¥0</span><span>¥6万</span></div>
+        </div>
+        <div class="field">
+          <div class="ftop"><span class="fl">② 30日後 付与額</span><span class="fv" id="v_f2" style="color:var(--gold)">—</span></div>
+          <input type="range" id="f2_amt" min="0" max="60000" step="5000" value="30000" style="accent-color:var(--amber)">
+          <div class="re"><span>¥0</span><span>¥6万</span></div>
+        </div>
+      </div>
+      <div class="field">
+        <div class="ftop"><span class="fl">② 30日後の残存率</span><span class="fv" id="v_ret" style="color:var(--gold)">—</span></div>
+        <input type="range" id="ret_rate" min="30" max="90" step="5" value="64" style="accent-color:var(--amber)">
+        <div class="re"><span>30%</span><span style="font-size:9px;color:var(--t3)">実績: 64%（447社）</span><span>90%</span></div>
+      </div>
+      <div class="crow" style="background:var(--gold-bg)">
+        <span class="clabel">固定部分 小計</span>
+        <span class="cval" id="fixed_subtotal">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ch"><span style="color:var(--blue)">●</span>新プラン — 累計達成ステップ<span class="tag">スライダーで調整</span></div>
+    <div class="cb">
+
+      <!-- Step A -->
+      <div class="step">
+        <div class="sh2">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="sn" style="background:var(--blue-bg);color:var(--blue)">A</div>
+            <span>ステップ A</span><span class="tbadge" style="background:var(--blue-bg);color:var(--blue)">一回限り</span>
+          </div>
+          <span id="sum_a" style="font-family:'DM Mono',monospace;font-size:12px;color:var(--blue);font-weight:700">—</span>
+        </div>
+        <div class="sb">
+          <div class="field2">
+            <div class="field">
+              <div class="ftop"><span class="fl">閾値</span><span class="fv" id="v_ta" style="color:var(--blue)">—</span></div>
+              <input type="range" id="ta" min="1" max="19" step="1" value="5" style="accent-color:var(--blue)">
+              <div class="re"><span>¥3万</span><span>¥150万</span></div>
+            </div>
+            <div class="field">
+              <div class="ftop"><span class="fl">付与額</span><span class="fv" id="v_ia" style="color:var(--blue)">—</span></div>
+              <input type="range" id="ia" min="0" max="100000" step="5000" value="30000" style="accent-color:var(--blue)">
+              <div class="re"><span>¥0</span><span>¥10万</span></div>
+            </div>
+          </div>
+          <div class="field">
+            <div class="ftop"><span class="fl">付与対象社数（手動調整）</span><span class="fv" id="v_na" style="color:var(--blue)">—</span></div>
+            <input type="range" id="na" min="0" max="600" step="5" value="337" style="accent-color:var(--blue)">
+            <div class="re"><span>0社</span><span style="font-size:9px;color:var(--t3)" id="ref_na">データ推計: —社</span><span>600社</span></div>
+          </div>
+          <div class="spill" id="sp_a">—</div>
+        </div>
+      </div>
+
+      <!-- Step B -->
+      <div class="step">
+        <div class="sh2">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="sn" style="background:var(--teal-bg);color:var(--teal)">B</div>
+            <span>ステップ B</span><span class="tbadge" style="background:var(--teal-bg);color:var(--teal)">一回限り</span>
+          </div>
+          <span id="sum_b" style="font-family:'DM Mono',monospace;font-size:12px;color:var(--teal);font-weight:700">—</span>
+        </div>
+        <div class="sb">
+          <div class="field2">
+            <div class="field">
+              <div class="ftop"><span class="fl">閾値</span><span class="fv" id="v_tb" style="color:var(--teal)">—</span></div>
+              <input type="range" id="tb" min="1" max="19" step="1" value="10" style="accent-color:var(--teal)">
+              <div class="re"><span>¥3万</span><span>¥150万</span></div>
+            </div>
+            <div class="field">
+              <div class="ftop"><span class="fl">付与額</span><span class="fv" id="v_ib" style="color:var(--teal)">—</span></div>
+              <input type="range" id="ib" min="0" max="200000" step="5000" value="60000" style="accent-color:var(--teal)">
+              <div class="re"><span>¥0</span><span>¥20万</span></div>
+            </div>
+          </div>
+          <div class="field">
+            <div class="ftop"><span class="fl">付与対象社数（手動調整）</span><span class="fv" id="v_nb" style="color:var(--teal)">—</span></div>
+            <input type="range" id="nb" min="0" max="400" step="5" value="131" style="accent-color:var(--teal)">
+            <div class="re"><span>0社</span><span style="font-size:9px;color:var(--t3)" id="ref_nb">データ推計: —社</span><span>400社</span></div>
+          </div>
+          <div class="spill" id="sp_b">—</div>
+        </div>
+      </div>
+
+      <!-- Uplift -->
+      <div class="uplift-block">
+        <div class="field">
+          <div class="ftop">
+            <span class="fl" style="color:var(--blue);font-weight:700">⚡ アップリフト転換率（仮定）</span>
+            <span class="fv" id="v_conv" style="color:var(--blue)">—</span>
+          </div>
+          <input type="range" id="conv" min="0" max="60" step="5" value="30" style="accent-color:var(--blue)">
+          <div class="re"><span>0%（効果なし）</span><span>60%（楽観的）</span></div>
+        </div>
+        <div class="note" style="margin-top:4px;background:transparent;border-left-color:var(--blue-b)">
+          <strong>goal gradient効果：</strong>Step A・Bの閾値に80〜100%到達している広告主のうち、この割合が追加投下して閾値達成するとモデル化。未検証の仮定。0%にするとコスト差のみ確認できる。
+        </div>
+      </div>
+
+      <!-- Step C1 -->
+      <div class="step">
+        <div class="sh2">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="sn" style="background:var(--green-bg);color:var(--green)">C1</div>
+            <span>クジラ化インセン</span><span class="tbadge" style="background:var(--green-bg);color:var(--green)">一回限り</span>
+          </div>
+          <span id="sum_c1" style="font-family:'DM Mono',monospace;font-size:12px;color:var(--green);font-weight:700">—</span>
+        </div>
+        <div class="sb">
+          <div class="field2">
+            <div class="field">
+              <div class="ftop"><span class="fl">達成時 付与額</span><span class="fv" id="v_c1" style="color:var(--green)">—</span></div>
+              <input type="range" id="c1" min="0" max="300000" step="10000" value="100000" style="accent-color:var(--green)">
+              <div class="re"><span>¥0</span><span>¥30万</span></div>
+            </div>
+            <div class="field">
+              <div class="ftop"><span class="fl">対象社数</span><span class="fv" id="v_nc1" style="color:var(--green)">—</span></div>
+              <input type="range" id="nc1" min="0" max="50" step="1" value="17" style="accent-color:var(--green)">
+              <div class="re"><span>0社</span><span style="font-size:9px;color:var(--t3)">実績: 17社</span><span>50社</span></div>
+            </div>
+          </div>
+          <div class="spill">
+            トリガー：月次GMV <span class="hl">¥180万以上</span> を2週間以上維持（週次マニュアル確認後付与）<br>
+            対象：マンボウ（DR¥6万超）8社 ＋ カメ（DR¥4万超）9社 ＝ 実績17社
+          </div>
+          <div class="note"><strong>獲得訴求：</strong>「月¥180万以上ご利用でクジラ認定 → ¥XX万キャッシュバック」</div>
+        </div>
+      </div>
+
+      <!-- Step C2 -->
+      <div class="step">
+        <div class="sh2">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="sn" style="background:var(--amber-bg);color:var(--amber)">C2</div>
+            <span>クジラ囲い込み</span><span class="tbadge" style="background:var(--amber-bg);color:var(--amber)">毎月継続</span>
+          </div>
+          <span id="sum_c2" style="font-family:'DM Mono',monospace;font-size:12px;color:var(--amber);font-weight:700">—</span>
+        </div>
+        <div class="sb">
+          <div class="field2">
+            <div class="field">
+              <div class="ftop"><span class="fl">月次GMV 還元率</span><span class="fv" id="v_c2" style="color:var(--amber)">—</span></div>
+              <input type="range" id="c2" min="0" max="10" step="0.5" value="2" style="accent-color:var(--amber)">
+              <div class="re"><span>0%</span><span>10%</span></div>
+            </div>
+            <div class="field">
+              <div class="ftop"><span class="fl">対象クジラ社数</span><span class="fv" id="v_nc2" style="color:var(--amber)">—</span></div>
+              <input type="range" id="nc2" min="0" max="20" step="1" value="7" style="accent-color:var(--amber)">
+              <div class="re"><span>0社</span><span style="font-size:9px;color:var(--t3)">現在: 7社</span><span>20社</span></div>
+            </div>
+          </div>
+          <div class="spill" id="sp_c2">—</div>
+          <div class="note"><strong>コストの性質：</strong>月次継続コスト。下記は年換算（×12ヶ月）で表示。月次GMVは1社あたり¥419万/月の平均値で計算。</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div><!-- /left -->
+
+<!-- RIGHT -->
+<div>
+  <div class="krow4">
+    <div class="kpi">
+      <div class="kl">現行コスト</div>
+      <div class="kv" style="color:var(--cur)">¥41.9M</div>
+      <div class="kd">ベースライン（一回限り）</div>
+    </div>
+    <div class="kpi">
+      <div class="kl">新プラン 一時コスト</div>
+      <div class="kv" id="kpi_onetime">—</div>
+      <div class="kd" id="kpi_onetime_d">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kl">C2 年間継続コスト</div>
+      <div class="kv" id="kpi_recurring" style="color:var(--amber)">—</div>
+      <div class="kd" id="kpi_recurring_d">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kl">アップリフト GMV（推定）</div>
+      <div class="kv" id="kpi_uplift" style="color:var(--green)">—</div>
+      <div class="kd" style="color:var(--t3)">goal gradient 効果</div>
+    </div>
+  </div>
+
+  <div class="c2col">
+    <div class="cc" style="margin-bottom:0">
+      <div class="ct">コスト内訳（初年度）</div>
+      <div class="wf" id="wf"></div>
+    </div>
+    <div class="cc" style="margin-bottom:0">
+      <div class="ct">項目別コスト比較</div>
+      <div style="position:relative;height:210px"><canvas id="barchart" role="img" aria-label="項目別コスト比較グラフ">コスト比較</canvas></div>
+    </div>
+  </div>
+  <div style="height:14px"></div>
+
+  <div class="cc">
+    <div class="ct">詳細ブレークダウン</div>
+    <table class="dt">
+      <thead><tr><th>項目</th><th>性質</th><th>付与条件</th><th>対象社数</th><th>コスト</th><th>アップリフトGMV</th></tr></thead>
+      <tbody id="dt_body"></tbody>
+      <tfoot id="dt_foot"></tfoot>
+    </table>
+    <div class="footnote">
+      <strong>一時コスト：</strong>各広告主に1回のみ発生。<strong>継続コスト：</strong>クジラ維持中は毎月発生（年換算表示）。<strong>アップリフトGMV：</strong>転換社数×閾値までの平均不足額×0.8の推定値（未検証）。
+    </div>
+  </div>
+</div>
+</div>
+</div><!-- /sim -->
+
+<!-- ===== ROI ===== -->
+<div class="tp" id="tp_roi">
+<div class="roi-section">
+
+  <!-- Step A ROI -->
+  <div class="roi-step">
+    <div class="roi-head">
+      <div class="sn" style="background:var(--blue-bg);color:var(--blue)">A</div>
+      <span>ステップ A — Pay判断</span>
+    </div>
+    <div class="roi-body" id="roi_a_body">
+      <div class="roi-card"><div class="roi-label">インセンコスト</div><div class="roi-val" id="roi_a_cost">—</div><div class="roi-sub">付与額 × 対象社数</div></div>
+      <div class="roi-card"><div class="roi-label">¥1あたり期待LTV</div><div class="roi-val" id="roi_a_ltv">—</div><div class="roi-sub">Step A到達層の年換算LTV中央値 ¥1.59M ÷ 付与額</div></div>
+      <div class="roi-card"><div class="roi-label">アップリフト GMV</div><div class="roi-val" id="roi_a_gg">—</div><div class="roi-sub" id="roi_a_gg_sub">goal gradient効果（転換率スライダー連動）</div></div>
+    </div>
+    <div style="padding:0 14px 14px" id="roi_a_note"></div>
+  </div>
+
+  <!-- Step B ROI -->
+  <div class="roi-step">
+    <div class="roi-head">
+      <div class="sn" style="background:var(--teal-bg);color:var(--teal)">B</div>
+      <span>ステップ B — Pay判断</span>
+    </div>
+    <div class="roi-body">
+      <div class="roi-card"><div class="roi-label">インセンコスト</div><div class="roi-val" id="roi_b_cost">—</div><div class="roi-sub">付与額 × 対象社数</div></div>
+      <div class="roi-card"><div class="roi-label">¥1あたり期待LTV</div><div class="roi-val" id="roi_b_ltv">—</div><div class="roi-sub">Step B到達層の年換算LTV中央値 ¥3.10M ÷ 付与額</div></div>
+      <div class="roi-card"><div class="roi-label">アップリフト GMV</div><div class="roi-val" id="roi_b_gg">—</div><div class="roi-sub" id="roi_b_gg_sub">goal gradient効果（転換率スライダー連動）</div></div>
+    </div>
+    <div style="padding:0 14px 14px" id="roi_b_note"></div>
+  </div>
+
+  <!-- C1 ROI -->
+  <div class="roi-step">
+    <div class="roi-head">
+      <div class="sn" style="background:var(--green-bg);color:var(--green)">C1</div>
+      <span>クジラ化インセン — Pay判断</span>
+    </div>
+    <div class="roi-body">
+      <div class="roi-card"><div class="roi-label">インセンコスト</div><div class="roi-val" id="roi_c1_cost">—</div><div class="roi-sub">付与額 × 対象社数</div></div>
+      <div class="roi-card"><div class="roi-label">クジラ化後 月次GMV増加（カメ9社）</div><div class="roi-val" style="color:var(--green)">¥387万/月</div><div class="roi-sub">DR中央値 ¥45,606/日 → ¥6万/日 の差 × 30日 × 9社</div></div>
+      <div class="roi-card"><div class="roi-label">回収期間</div><div class="roi-val" id="roi_c1_payback">—</div><div class="roi-sub" id="roi_c1_sub">C1コスト ÷ カメ9社のGMV増加額</div></div>
+    </div>
+    <div style="padding:0 14px 14px" id="roi_c1_note"></div>
+  </div>
+
+  <!-- C2 ROI -->
+  <div class="roi-step">
+    <div class="roi-head">
+      <div class="sn" style="background:var(--amber-bg);color:var(--amber)">C2</div>
+      <span>クジラ囲い込み — Pay判断</span>
+    </div>
+    <div class="roi-body">
+      <div class="roi-card"><div class="roi-label">月次コスト（全社）</div><div class="roi-val" id="roi_c2_monthly">—</div><div class="roi-sub">月次GMV × 還元率 × 対象社数</div></div>
+      <div class="roi-card"><div class="roi-label">クジラ1社 月次損失（離脱時）</div><div class="roi-val" style="color:var(--red)">¥218万/月</div><div class="roi-sub">DR中央値 ¥72,805/日 × 30日。1社離脱で月次GMVがこれだけ消える</div></div>
+      <div class="roi-card"><div class="roi-label">1社あたりの月コスト vs 損失</div><div class="roi-val" id="roi_c2_vs">—</div><div class="roi-sub" id="roi_c2_sub">月コスト（1社分）と離脱損失の比較</div></div>
+    </div>
+    <div style="padding:0 14px 14px" id="roi_c2_note"></div>
+  </div>
+
+  <!-- 全体 -->
+  <div class="cc" style="margin-bottom:0">
+    <div class="ct">全体 — インセン還元率（GMV比）</div>
+    <div style="position:relative;height:160px"><canvas id="effchart" role="img" aria-label="インセン還元率の比較棒グラフ">還元率比較</canvas></div>
+    <div class="footnote" style="margin-top:10px"><strong>インセン還元率 = 総インセンコスト ÷ 総GMV（¥448M）。</strong>現行9.4%より下がれば効率改善。一時コストのみ・初年度など複数の視点で確認できる。</div>
+  </div>
+
+</div>
+</div><!-- /roi -->
+
+<!-- ===== CAVEAT ===== -->
+<div class="tp" id="tp_cav">
+<div class="cc">
+  <div class="ct">前提・注意事項（説明・共有用）</div>
+  <div class="cav-panel">
+    <div class="cav-title">このシミュレーターで言えること・言えないこと</div>
+    <div class="cav-list">
+      <div class="cav-item"><span class="cav-num">A</span><strong>ティア定義は更新前提：</strong>クジラを「DR¥6万以上（累積ベース）」から「月次GMV¥180万以上」に変更する前提で計算。社内合意が取れるまでは暫定値。</div>
+      <div class="cav-item"><span class="cav-num">B</span><strong>付与対象社数スライダーについて：</strong>Step A・BはCDFから推計した数値をデフォルトとして表示。手動スライダーで将来の見込みに調整できる。推計値は現在の698社ベースなので、新規流入が増えると実際の対象社数は増える。</div>
+      <div class="cav-item"><span class="cav-num">C</span><strong>アップリフト転換率は未検証の仮定：</strong>閾値の80〜100%にいる広告主のうち、設定した割合がgoal gradient効果で追加投下するとモデル化。A/Bテスト未実施。0%に設定するとコスト差のみ確認できる。</div>
+      <div class="cav-item"><span class="cav-num">D</span><strong>LTVベースのROIについて：</strong>Step A・B到達層のLTV（年換算中央値）は過去データの外挿。在籍30日未満の広告主が多く含まれるため誤差あり。「インセンで到達させた」因果ではなく優先度の参考値として使うこと。</div>
+      <div class="cav-item"><span class="cav-num">E</span><strong>C2の月次GMV計算：</strong>アクティブクジラ1社あたり平均¥419万/月（直近3ヶ月実績）をベースに社数で比例計算。実際は社によって¥150万〜¥855万と変動が大きい。</div>
+      <div class="cav-item"><span class="cav-num">F</span><strong>一時コストと継続コストの性質の違い：</strong>固定・Step A/B・C1は一回限り。C2は解約まで毎月発生。長期的な損益にはC2の継続期間の仮定が別途必要。</div>
+      <div class="cav-item"><span class="cav-num">G</span><strong>チャーン済みクジラ5社は対象外：</strong>ウィンバックは営業案件として別途対応。</div>
+      <div class="cav-item"><span class="cav-num">H</span><strong>推奨ネクストアクション：</strong>新規広告主で現行 vs 新プランのA/Bテスト（主指標：登録後30日GMV、目標：3ヶ月・各群100社）。UTM〜登録IDの紐付けが前提条件。</div>
+    </div>
+  </div>
+</div>
+</div><!-- /cav -->
+
+<script>
+const PCTILE=[185,1518,2697,3962,5738,6583,7579,9661,10010,10154,11464,12925,16575,20343,21795,24172,25300,27686,28657,30040,31545,35299,38002,40111,41790,43590,46410,49244,50441,52614,54409,56589,57777,59040,59986,60022,60090,60323,61623,62725,64216,65494,67808,71276,75438,78680,80285,84552,87008,89627,93536,96296,100046,101046,106051,110372,120921,126833,134526,139262,149161,151765,157374,164436,174521,180332,193837,203672,219116,236088,244589,260868,273625,293579,300785,307995,328694,354530,384787,411609,449821,478744,513373,545972,604492,668904,745710,767872,844447,922762,985961,1083102,1192340,1336839,1566754,2303572,2765236,3593996,5330914,9503402,61605947];
+const N=698,TOTAL_GMV=448000000;
+const MONTHLY_PER_KUJIRA=4187603;
+const KAME_C1_N=9,KAME_MONTHLY_UPLIFT=3870000;
+const DR_MEDIAN_MONTHLY=72805*30;
+const LTV_A=1590000,LTV_B=3100000;
+
+function reached(T){if(T<=0)return N;if(T>PCTILE[100])return 0;let lo=0,hi=100;while(lo<hi){const m=(lo+hi)>>1;if(PCTILE[m]<T)lo=m+1;else hi=m;}return Math.round(N*(1-lo/100));}
+function nearCount(T){return Math.max(0,reached(T*0.8)-reached(T));}
+function avgGap(T){return T*0.10;}
+const TSTEPS=[30000,50000,80000,100000,150000,200000,250000,300000,350000,400000,500000,600000,750000,1000000,1200000,1500000,2000000,3000000,5000000];
+function tv(i){return TSTEPS[Math.max(0,Math.min(i-1,TSTEPS.length-1))];}
+function fy(n,d=1){const a=Math.abs(n),s=n<0?'-':'';if(a>=1e6)return s+'¥'+(a/1e6).toFixed(d)+'M';if(a>=1000)return s+'¥'+Math.round(a/1000)+'k';return s+'¥'+Math.round(a).toLocaleString();}
+function fd(n){return(n>=0?'+':'')+fy(n);}
+function fp(n,b){return(n>=0?'+':'')+((n/b)*100).toFixed(1)+'%';}
+
+const bCtx=document.getElementById('barchart').getContext('2d');
+const bChart=new Chart(bCtx,{type:'bar',
+  data:{labels:['固定①','固定②','Step A','Step B','C1 クジラ化','C2 年間'],
+    datasets:[
+      {label:'現行（参考）',data:[41880000,0,0,0,0,0],backgroundColor:'rgba(107,117,133,0.12)',borderRadius:3,borderSkipped:false},
+      {label:'新プラン',data:[0,0,0,0,0,0],backgroundColor:['rgba(200,164,90,0.6)','rgba(200,164,90,0.38)','rgba(26,110,245,0.6)','rgba(8,145,178,0.6)','rgba(10,153,104,0.6)','rgba(184,114,0,0.55)'],borderRadius:3,borderSkipped:false}
+    ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#4a5168',font:{size:11}},position:'top'},tooltip:{callbacks:{label:c=>' '+fy(c.raw)}}},
+    scales:{x:{ticks:{color:'#8b92a5',font:{size:10}},grid:{display:false}},
+      y:{ticks:{color:'#8b92a5',font:{size:10,family:'DM Mono'},callback:v=>fy(v,0)},grid:{color:'rgba(0,0,0,0.04)'}}}}});
+
+const effCtx=document.getElementById('effchart').getContext('2d');
+const effChart=new Chart(effCtx,{type:'bar',
+  data:{labels:['現行\n（一時）','新 一時のみ','新 初年度\n(一時+C2年間)'],
+    datasets:[{data:[0,0,0],backgroundColor:['rgba(107,117,133,0.5)','rgba(26,110,245,0.6)','rgba(184,114,0,0.6)'],borderRadius:4,borderSkipped:false}]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.raw.toFixed(1)}%`}}},
+    scales:{x:{ticks:{color:'#8b92a5',font:{size:11}},grid:{display:false}},
+      y:{ticks:{color:'#8b92a5',font:{size:10,family:'DM Mono'},callback:v=>v+'%'},grid:{color:'rgba(0,0,0,0.04)'},
+        title:{display:true,text:'インセン還元率（GMV比）',font:{size:10},color:'#8b92a5'},max:15}}}});
+
+function fill(id,color){const e=document.getElementById(id);const p=((+e.value-+e.min)/(+e.max-+e.min))*100;e.style.background=`linear-gradient(to right,${color} ${p}%,#e0e3ea ${p}%)`;}
+
+let prevTA=5,prevTB=10;
+
+function update(){
+  // 現行プラン
+  const cur_amt=+document.getElementById('cur_amt').value;
+  const cur_n=+document.getElementById('cur_n').value;
+  const CURRENT=cur_amt*cur_n;
+
+  // 新プラン固定
+  const f1_amt=+document.getElementById('f1_amt').value;
+  const f2_amt=+document.getElementById('f2_amt').value;
+  const ret_rate=(+document.getElementById('ret_rate').value)/100;
+  const f2_n=Math.round(cur_n*ret_rate);
+
+  const taIdx=+document.getElementById('ta').value;
+  const tbIdx=+document.getElementById('tb').value;
+  const ta=tv(taIdx),ia=+document.getElementById('ia').value;
+  const tb=tv(tbIdx),ib=+document.getElementById('ib').value;
+  const conv=(+document.getElementById('conv').value)/100;
+  const ic1=+document.getElementById('c1').value;
+  const ic2=+document.getElementById('c2').value;
+
+  const nA_ref=reached(ta),nB_ref=reached(tb);
+  if(taIdx!==prevTA){document.getElementById('na').value=nA_ref;prevTA=taIdx;}
+  if(tbIdx!==prevTB){document.getElementById('nb').value=nB_ref;prevTB=tbIdx;}
+
+  const nA=+document.getElementById('na').value;
+  const nB=+document.getElementById('nb').value;
+  const nc1=+document.getElementById('nc1').value;
+  const nc2=+document.getElementById('nc2').value;
+
+  // 現行プラン表示
+  document.getElementById('v_cur').textContent='¥'+cur_amt.toLocaleString();
+  document.getElementById('v_cur_n').textContent=cur_n+'社';
+  document.getElementById('cur_total').textContent='¥'+cur_amt.toLocaleString()+' × '+cur_n+'社 = '+fy(CURRENT);
+
+  // 固定部分表示
+  document.getElementById('v_f1').textContent='¥'+f1_amt.toLocaleString();
+  document.getElementById('v_f2').textContent='¥'+f2_amt.toLocaleString();
+  document.getElementById('v_ret').textContent=(ret_rate*100).toFixed(0)+'%（'+f2_n+'社）';
+  document.getElementById('fixed_subtotal').textContent=fy(cur_n*f1_amt+f2_n*f2_amt);
+
+  document.getElementById('ref_na').textContent='データ推計: '+nA_ref+'社';
+  document.getElementById('ref_nb').textContent='データ推計: '+nB_ref+'社';
+  document.getElementById('v_ta').textContent='¥'+ta.toLocaleString();
+  document.getElementById('v_ia').textContent='¥'+ia.toLocaleString();
+  document.getElementById('v_tb').textContent='¥'+tb.toLocaleString();
+  document.getElementById('v_ib').textContent='¥'+ib.toLocaleString();
+  document.getElementById('v_na').textContent=nA+'社';
+  document.getElementById('v_nb').textContent=nB+'社';
+  document.getElementById('v_conv').textContent=(conv*100).toFixed(0)+'%';
+  document.getElementById('v_c1').textContent='¥'+ic1.toLocaleString();
+  document.getElementById('v_nc1').textContent=nc1+'社';
+  document.getElementById('v_c2').textContent=ic2.toFixed(1)+'%';
+  document.getElementById('v_nc2').textContent=nc2+'社';
+
+  fill('cur_amt','#6b7585');fill('cur_n','#6b7585');
+  fill('f1_amt','#b87200');fill('f2_amt','#b87200');fill('ret_rate','#b87200');
+  fill('ta','#1a6ef5');fill('ia','#1a6ef5');fill('na','#1a6ef5');
+  fill('tb','#0891b2');fill('ib','#0891b2');fill('nb','#0891b2');
+  fill('conv','#1a6ef5');
+  fill('c1','#0a9968');fill('nc1','#0a9968');
+  fill('c2','#b87200');fill('nc2','#b87200');
+
+  const F1=cur_n*f1_amt,F2=f2_n*f2_amt;
+  const nearA=nearCount(ta),cA=Math.round(nearA*conv);
+  const nearB=nearCount(tb),cB=Math.round(nearB*conv);
+  const costA=nA*ia,costB=nB*ib;
+  const costC1=nc1*ic1;
+  const costC2_monthly=nc2*MONTHLY_PER_KUJIRA*(ic2/100);
+  const costC2_annual=costC2_monthly*12;
+  const ggA=cA*avgGap(ta)*0.8,ggB=cB*avgGap(tb)*0.8,gg=ggA+ggB;
+  const onetime=F1+F2+costA+costB+costC1;
+  const total_yr1=onetime+costC2_annual;
+  const diff_ot=onetime-CURRENT,diff_yr1=total_yr1-CURRENT;
+
+  document.getElementById('sum_a').textContent=fy(ta)+' → '+(ia>0?fy(ia):'なし')+' × '+nA+'社';
+  document.getElementById('sum_b').textContent=fy(tb)+' → '+(ib>0?fy(ib):'なし')+' × '+nB+'社';
+  document.getElementById('sum_c1').textContent=(ic1>0?'¥'+ic1.toLocaleString():'なし')+' × '+nc1+'社';
+  document.getElementById('sum_c2').textContent=ic2.toFixed(1)+'% × '+nc2+'社';
+
+  document.getElementById('sp_a').innerHTML=
+    `データ推計 <span class="hl">${nA_ref}社</span>　手動設定 <span class="hl">${nA}社</span>　直前帯 ${nearA}社　転換推定 <span class="up">${cA}社</span>　コスト <span class="hl">${fy(costA)}</span>　アップリフトGMV <span class="up">+${fy(ggA)}</span>`;
+  document.getElementById('sp_b').innerHTML=
+    `データ推計 <span class="hl">${nB_ref}社</span>　手動設定 <span class="hl">${nB}社</span>　直前帯 ${nearB}社　転換推定 <span class="up">${cB}社</span>　コスト <span class="hl">${fy(costB)}</span>　アップリフトGMV <span class="up">+${fy(ggB)}</span>`;
+  document.getElementById('sp_c2').innerHTML=
+    `対象 <span class="hl">${nc2}社</span>　月次GMVベース <span class="hl">${fy(nc2*MONTHLY_PER_KUJIRA)}/月</span>　月コスト <span class="hl">${fy(costC2_monthly)}</span>　年間 <span class="hl">${fy(costC2_annual)}</span>`;
+
+  const gc=diff_ot<=0?'var(--green)':'var(--red)';
+  document.getElementById('kpi_onetime').textContent=fy(onetime);
+  document.getElementById('kpi_onetime').style.color=gc;
+  document.getElementById('kpi_onetime_d').textContent='現行比 '+fd(diff_ot);
+  document.getElementById('kpi_onetime_d').style.color=gc;
+  document.getElementById('kpi_recurring').textContent=fy(costC2_annual);
+  document.getElementById('kpi_recurring_d').textContent=fy(costC2_monthly)+'/月 × 12';
+  document.getElementById('kpi_uplift').textContent=gg>0?'+'+fy(gg):'¥0';
+
+  // Waterfall
+  const MAX=Math.max(CURRENT,total_yr1);
+  document.getElementById('wf').innerHTML=[
+    {l:'現行',v:CURRENT,c:'#9ca3b0'},
+    {l:'固定① 開設時',v:F1,c:'#c8a45a'},{l:'固定② 30日後',v:F2,c:'#d8b870'},
+    {l:'Step A',v:costA,c:'#1a6ef5'},{l:'Step B',v:costB,c:'#0891b2'},
+    {l:'C1 クジラ化',v:costC1,c:'#0a9968'},
+    {l:'C2 年間継続',v:costC2_annual,c:'#b87200'},
+    {l:'初年度 合計',v:total_yr1,c:diff_yr1<=0?'#0a9968':'#cc2e2e'},
+  ].map(r=>`<div class="wfr"><div class="wfl">${r.l}</div><div class="wfbw"><div class="wfb" style="width:${(Math.min(r.v,MAX)/MAX*100).toFixed(1)}%;background:${r.c}"><span class="wfa">${fy(r.v)}</span></div></div></div>`).join('');
+
+  bChart.data.datasets[0].data=[CURRENT,0,0,0,0,0];
+  bChart.data.datasets[1].data=[F1,F2,costA,costB,costC1,costC2_annual];
+  bChart.update('none');
+
+  // Detail table
+  const rows=[
+    {l:'固定 ① 開設時',type:'一時',cond:'¥'+f1_amt.toLocaleString(),n:cur_n+'社',cost:F1,gg:0,col:'var(--gold)'},
+    {l:'固定 ② 30日後',type:'一時',cond:'¥'+f2_amt.toLocaleString(),n:f2_n+'社（'+((ret_rate)*100).toFixed(0)+'%残存）',cost:F2,gg:0,col:'var(--gold)'},
+    {l:'Step A',type:'一時',cond:ia>0?fy(ia):'なし',n:nA+'社',cost:costA,gg:ggA,col:'var(--blue)'},
+    {l:'Step B',type:'一時',cond:ib>0?fy(ib):'なし',n:nB+'社',cost:costB,gg:ggB,col:'var(--teal)'},
+    {l:'C1 クジラ化',type:'一時',cond:'¥'+ic1.toLocaleString(),n:nc1+'社',cost:costC1,gg:0,col:'var(--green)'},
+    {l:'C2 囲い込み',type:'毎月',cond:ic2.toFixed(1)+'% / 月',n:nc2+'社',cost:costC2_monthly,gg:0,col:'var(--amber)',note:fy(costC2_annual)+'/年'},
+  ];
+  document.getElementById('dt_body').innerHTML=rows.map(r=>{
+    const tbg=r.type==='一時'?'rgba(26,110,245,0.08)':'rgba(184,114,0,0.1)';
+    const tc=r.type==='一時'?'var(--blue)':'var(--amber)';
+    return `<tr><td style="color:${r.col}">${r.l}</td><td style="background:${tbg};color:${tc};font-family:'Noto Sans JP',sans-serif;font-size:11px;text-align:center">${r.type}</td><td>${r.cond}</td><td>${r.n}</td><td>${fy(r.cost)}${r.note?'<br><span style="font-size:10px;color:var(--t3)">'+r.note+'</span>':''}</td><td style="color:${r.gg>0?'var(--green)':'var(--t3)'}">${r.gg>0?'+'+fy(r.gg):'—'}</td></tr>`;
+  }).join('');
+  document.getElementById('dt_foot').innerHTML=`<tr><td>初年度 合計</td><td></td><td></td><td></td><td style="color:${diff_yr1<=0?'var(--green)':'var(--red)'}">${fy(total_yr1)}<br><small style="font-weight:400;color:${diff_yr1<=0?'var(--green)':'var(--red)'}">(現行比 ${fd(diff_yr1)})</small></td><td style="color:${gg>0?'var(--green)':'var(--t3)'}">${gg>0?'+'+fy(gg):'—'}</td></tr>`;
+
+  // ===== ROI TAB =====
+  // Step A
+  document.getElementById('roi_a_cost').textContent=fy(costA);
+  const ltvA_ratio=ia>0?(LTV_A/ia).toFixed(1)+'x':'—';
+  document.getElementById('roi_a_ltv').textContent=ltvA_ratio;
+  document.getElementById('roi_a_ltv').style.color=ia>0&&LTV_A/ia>10?'var(--green)':ia>0?'var(--amber)':'var(--t3)';
+  document.getElementById('roi_a_gg').textContent=gg>0?'+'+fy(ggA):'¥0';
+  document.getElementById('roi_a_gg').style.color=ggA>0?'var(--green)':'var(--t3)';
+  document.getElementById('roi_a_gg_sub').textContent=`直前帯${nearA}社 × 転換率${(conv*100).toFixed(0)}% = ${cA}社転換 × 平均不足¥${Math.round(avgGap(ta)/1000)}k`;
+  document.getElementById('roi_a_note').innerHTML=ia>0?
+    (LTV_A/ia>15?`<div class="good"><div class="good-t">ROI良好</div><div class="good-b">¥1のインセンが平均${(LTV_A/ia).toFixed(1)}倍のLTVに紐づく。Step A到達層は年換算LTV中央値¥1.59Mのセグメント。</div></div>`:
+    `<div class="warn"><div class="warn-t">ROI注意</div><div class="warn-b">LTV倍率が${(LTV_A/ia).toFixed(1)}xと低め。付与額を下げるか、Step Aの閾値を上げて到達層のLTVを高めることを検討。</div></div>`):'';
+
+  // Step B
+  document.getElementById('roi_b_cost').textContent=fy(costB);
+  const ltvB_ratio=ib>0?(LTV_B/ib).toFixed(1)+'x':'—';
+  document.getElementById('roi_b_ltv').textContent=ltvB_ratio;
+  document.getElementById('roi_b_ltv').style.color=ib>0&&LTV_B/ib>10?'var(--green)':ib>0?'var(--amber)':'var(--t3)';
+  document.getElementById('roi_b_gg').textContent=ggB>0?'+'+fy(ggB):'¥0';
+  document.getElementById('roi_b_gg').style.color=ggB>0?'var(--green)':'var(--t3)';
+  document.getElementById('roi_b_gg_sub').textContent=`直前帯${nearB}社 × 転換率${(conv*100).toFixed(0)}% = ${cB}社転換 × 平均不足¥${Math.round(avgGap(tb)/1000)}k`;
+  document.getElementById('roi_b_note').innerHTML=ib>0?
+    (LTV_B/ib>15?`<div class="good"><div class="good-t">ROI良好</div><div class="good-b">¥1のインセンが${(LTV_B/ib).toFixed(1)}倍のLTVに紐づく。Step B到達層は年換算LTV中央値¥3.10Mのセグメント。</div></div>`:
+    `<div class="warn"><div class="warn-t">ROI注意</div><div class="warn-b">LTV倍率が${(LTV_B/ib).toFixed(1)}xと低め。付与額を下げるか閾値を調整することを検討。</div></div>`):'';
+
+  // C1
+  document.getElementById('roi_c1_cost').textContent=fy(costC1);
+  const payback=ic1>0?(costC1/KAME_MONTHLY_UPLIFT).toFixed(1):'—';
+  document.getElementById('roi_c1_payback').textContent=ic1>0?payback+'ヶ月':'—';
+  document.getElementById('roi_c1_payback').style.color=ic1>0&&payback<6?'var(--green)':ic1>0&&payback<12?'var(--amber)':'var(--t3)';
+  document.getElementById('roi_c1_sub').textContent=ic1>0?`C1コスト¥${ic1.toLocaleString()} × ${nc1}社 ÷ カメ9社のGMV増加¥${(KAME_MONTHLY_UPLIFT/1e4).toFixed(0)}万/月`:'C1付与額を設定してください';
+  document.getElementById('roi_c1_note').innerHTML=ic1>0?
+    (payback<6?`<div class="good"><div class="good-t">回収期間 ${payback}ヶ月 — 短期回収</div><div class="good-b">カメ9社がクジラ化した場合、約${payback}ヶ月でC1コストを回収。マンボウ8社の継続GMVも別途上乗せ。</div></div>`:
+    payback<12?`<div class="warn"><div class="warn-t">回収期間 ${payback}ヶ月</div><div class="warn-b">1年以内に回収可能。クジラ化後の継続率次第でROIが変わる。</div></div>`:
+    `<div class="warn"><div class="warn-t">回収期間 ${payback}ヶ月超</div><div class="warn-b">付与額を下げることを検討。¥5万以下であれば3ヶ月以内に回収できる。</div></div>`):'';
+
+  // C2
+  const c2_per_co=nc2>0?costC2_monthly/nc2:0;
+  document.getElementById('roi_c2_monthly').textContent=fy(costC2_monthly)+'/月';
+  document.getElementById('roi_c2_vs').textContent=ic2>0?fy(c2_per_co)+'/月':'—';
+  document.getElementById('roi_c2_vs').style.color=ic2>0&&c2_per_co<DR_MEDIAN_MONTHLY?'var(--green)':'var(--t3)';
+  document.getElementById('roi_c2_sub').textContent=ic2>0?`1社あたり月コスト${fy(c2_per_co)} vs 離脱損失¥218万。${c2_per_co<DR_MEDIAN_MONTHLY?'囲い込みコストの方が圧倒的に小さい。':'コストが損失に近い。'}`:' ';
+  document.getElementById('roi_c2_note').innerHTML=ic2>0&&c2_per_co<DR_MEDIAN_MONTHLY?
+    `<div class="good"><div class="good-t">囲い込みは明確にペイする</div><div class="good-b">クジラ1社あたり月コスト${fy(c2_per_co)}に対して、1社離脱の損失は¥218万/月。コストは損失の${(c2_per_co/DR_MEDIAN_MONTHLY*100).toFixed(0)}%以下。</div></div>`:'';
+
+  // Efficiency chart
+  const eff_cur=(CURRENT/TOTAL_GMV*100);
+  const eff_ot=(onetime/TOTAL_GMV*100);
+  const eff_yr1=(total_yr1/TOTAL_GMV*100);
+  effChart.data.datasets[0].data=[parseFloat(eff_cur.toFixed(1)), parseFloat(eff_ot.toFixed(1)), parseFloat(eff_yr1.toFixed(1))];
+  effChart.data.datasets[0].backgroundColor=[
+    'rgba(107,117,133,0.5)',
+    eff_ot<eff_cur?'rgba(10,153,104,0.6)':'rgba(204,46,46,0.55)',
+    eff_yr1<eff_cur?'rgba(184,114,0,0.6)':'rgba(204,46,46,0.55)'
+  ];
+  effChart.update('none');
+}
+
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach((e,i)=>e.classList.toggle('active',['sim','roi','cav'][i]===t));
+  document.querySelectorAll('.tp').forEach(e=>e.classList.remove('active'));
+  document.getElementById('tp_'+t).classList.add('active');
+}
+['cur_amt','cur_n','f1_amt','f2_amt','ret_rate','ta','ia','na','tb','ib','nb','conv','c1','nc1','c2','nc2'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',update);
+});
+update();
+</script>
+</body>
+</html>
